@@ -14,7 +14,6 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 | report a bug | open an issue on the repository, with the Bug Report form |
 | report a vulnerability | follow [SECURITY.md](SECURITY.md), never a public issue |
 | suggest a feature | open an issue on the repository, with the Feature Request form |
-| ask a question | see [SUPPORT.md](SUPPORT.md) |
 | fix or build something | a pull request, as below |
 
 Say so on an issue before you start on it, so that two people do not do the same work.
@@ -61,7 +60,6 @@ contribute to, as it is offered: for Apache-2.0, its section 5 says so.
 - GitHub asks the code owners of what you changed, in the repository's `.github/CODEOWNERS`, to
   review it.
 - A pull request merges once a maintainer approves it and CI passes. A maintainer merges it.
-  [GOVERNANCE.md](GOVERNANCE.md#conflicts-of-interest) covers a maintainer's own pull requests.
 - Expect a first answer within a week. If a week passes without one, comment on the pull
   request to ask.
 - Answer each comment, by a change or a reply. Push fixes as new commits rather than rewriting
@@ -75,8 +73,3 @@ Much of what humanfia publishes is built with coding agents, and you may use the
 repository has an AGENTS.md, it is the rules they work under there, and the rules are the same
 for people. You are the author of what you send: read it, run it, and be ready to answer for
 every line.
-
-## More
-
-- [GOVERNANCE.md](GOVERNANCE.md): who decides, and how to become a reviewer or maintainer.
-- [SUPPORT.md](SUPPORT.md): where to ask.
