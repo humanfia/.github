@@ -63,9 +63,7 @@ representative at an online or offline event.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement: the maintainers
 of the repository where it happened, who are the people its `.github/CODEOWNERS`
-names, as the organization's
-[GOVERNANCE.md](https://github.com/humanfia/.github/blob/main/GOVERNANCE.md#maintainers)
-says. Reach them privately through the contact details on their GitHub profiles.
+names. Reach them privately through the contact details on their GitHub profiles.
 If none of those suits you, open an issue that asks a maintainer to contact you, and leave every detail
 of the incident out of it. Content on GitHub itself can also be reported to
 GitHub with
