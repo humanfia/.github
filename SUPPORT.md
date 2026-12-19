@@ -18,7 +18,7 @@ Open an issue on the repository the question is about.
 
 | You have | Open |
 | --- | --- |
-| a question the docs did not answer | a blank issue, or the repository's Question form |
+| a question the docs did not answer | the repository's Question form or Discussions, where enabled |
 | something that does not work | a Bug Report |
 | something you wish it did | a Feature Request |
 | a vulnerability | nothing public: follow [SECURITY.md](SECURITY.md) |

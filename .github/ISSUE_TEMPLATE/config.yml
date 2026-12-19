@@ -1,10 +1,8 @@
 # The default for every humanfia repository without an ISSUE_TEMPLATE folder of its own.
-# Blank issues stay on, for questions: SUPPORT.md sends them here.
-blank_issues_enabled: true
+# GitHub automatically adds the built-in "Report a security vulnerability" link from SECURITY.md
+# and Private Vulnerability Reporting, so it is not repeated in contact_links.
+blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
-    url: https://github.com/humanfia/.github/blob/main/SECURITY.md
-    about: Privately, never in a public issue, from the repository's Security tab. This says how.
   - name: Documentation
     url: https://humanfia.ai/
     about: The documentation of humanfia's projects, for those that have it.

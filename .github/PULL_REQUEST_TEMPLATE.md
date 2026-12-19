@@ -1,19 +1,26 @@
-<!--
-The title is a Conventional Commit, `type(scope): what it does`, with `!` before the colon if
-it breaks something.
-CONTRIBUTING.md has the rest: the repository's own, or https://github.com/humanfia/.github/blob/main/CONTRIBUTING.md
--->
+## Summary
 
-## What and why
+<!-- Describe your changes in detail and why they are needed. -->
 
-<!-- What this changes, and why. "Closes #123" closes the issue it fixes when this merges. -->
+## Related Issue
 
-## How it was tested
+<!-- Link the issue this PR addresses, e.g. Fixes #123 or Closes #123. -->
 
-<!-- The tests you added or ran, and anything you checked by hand: the command and what it printed. -->
+## Type of Change
+
+- [ ] Bug fix (non-breaking change which fixes an issue)
+- [ ] New feature (non-breaking change which adds functionality)
+- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
+- [ ] Documentation update
+- [ ] Refactoring / chore / CI
+
+## How Has This Been Tested?
+
+<!-- Describe the tests you ran to verify your changes, including commands and relevant output. -->
 
 ## Checklist
 
-- [ ] The title is a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/), with `!` if it breaks something.
-- [ ] The tests and the docs say what the code now does.
-- [ ] The repository's checks pass locally.
+- [ ] PR title follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`, with `!` for breaking changes).
+- [ ] I have performed a self-review of my own code.
+- [ ] I have added or updated tests covering my changes, and existing tests pass locally.
+- [ ] I have updated the documentation accordingly (if applicable).
