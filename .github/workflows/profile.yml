@@ -4,14 +4,13 @@
 # there if it is the one `profile/.source-sha` says the profile was last built from. A run by
 # hand does the same unless `force` is ticked. Once a day and on a `humanfia-ai-deployed`
 # dispatch it rebuilds regardless. A run that changes nothing commits nothing.
-# Each build also adds any achievement humanfia.ai has newly announced to profile/achievements.json,
-# so a new news post or home-page tile reaches the banner with the deploy that published it.
+# Only the logo is taken from the live site. Banner copy is reviewed with the generator.
 
 name: profile
 
 on:
   schedule:
-    # The daily rebuild: the docs site and the feeds' dates move without a deploy of humanfia.ai.
+    # Daily fallback if a deploy event was missed.
     - cron: "17 5 * * *"
     # The deploy watch.
     - cron: "7,37 * * * *"
@@ -78,7 +77,7 @@ jobs:
         if: steps.source.outputs.stale == 'true'
         run: python3 -m unittest discover -s tools -p 'test_*.py'
 
-      # Exits non-zero, leaving the profile as it is, if a page fails other than with a 404 or 410.
+      # A missing or unreadable logo stops the run before any profile files change.
       - name: Generate the banners from humanfia.ai
         if: steps.source.outputs.stale == 'true'
         run: python3 tools/gen_portfolio.py
