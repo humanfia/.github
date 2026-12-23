@@ -22,11 +22,11 @@ The [org profile](profile/README.md) links to humanfia.ai. Its `<picture>` choos
 `humanfia-portfolio-*.svg`. For reduced motion it selects a matching `humanfia-poster-*.svg`
 first: some browsers do not pass the preference through to SVGs embedded as images.
 
-The 30-second loop follows the green dot from the H into a Python flow. A task fans out to
+The 60-second loop follows the green dot from the H into a Python flow. A task fans out to
 agents that build, test and review. A flat ribbon unfolds into three execution environments,
 one budget splits across subflows, and a trace rewinds to a checkpoint before continuing on a
-new branch. The camera pulls back from one worker to a network of machines. A kernel tile grid
-and a proof tree close the loop before the green dot returns to the H.
+new branch. The camera pulls back from one worker to a network of machines. Eight short
+project scenes follow before the green dot returns to the H.
 
 The generator projects the 3D geometry into SVG polygons. The scenes share one SMIL clock
 and overlap during transitions: a signal expands into the next scene or a panel sweeps across
@@ -34,8 +34,17 @@ on the mark's one-in-three diagonal. There are no scripts, web fonts or external
 
 The copy describes mechanisms, not results. It draws on
 [Humanize 2: Flows as Programs for Large-Scale Agentic Work](https://github.com/humanfia/papers/blob/main/humanize-paper-v2.pdf).
-The two brief application examples are [KDA](https://github.com/humanfia/papers/blob/main/kernel-design-agents.pdf)
-and [Humanize Proof Agents](https://github.com/humanfia/papers/blob/main/humanize-proof-agents.pdf).
+Each subsequent scene illustrates one idea from its project's public documentation:
+
+- [Flowverse](https://github.com/humanfia/flowverse): browse a catalogue of reusable Humanize flows.
+- [RLCR](https://github.com/humanfia/humanize-rlcr): plan, build and review in a loop.
+- [Flame-Chase](https://github.com/humanfia/flame-chase): pass work between fresh sessions through a shared repository.
+- [HMA](https://github.com/humanfia/hma): alternate agents in a shared machine-learning workspace.
+- [KDA](https://github.com/humanfia/papers/blob/main/kernel-design-agents.pdf): design and tune GPU kernels.
+- [QDA](https://github.com/humanfia/qda): design quantization recipes for language models.
+- [HOA](https://github.com/humanfia/hoa): reason about math and science Olympiad problems.
+- [Humanize Proof Agents](https://github.com/humanfia/papers/blob/main/humanize-proof-agents.pdf): construct formal proofs in Lean.
+
 Only add a project with a public paper or public main repository. Cite the source here and
 review the wording in [the generator](tools/gen_portfolio.py); a paper alone does not imply open-source code.
 

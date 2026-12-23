@@ -91,20 +91,29 @@ class Wordmark(unittest.TestCase):
 
 
 class Banner(unittest.TestCase):
+    projects = ("flowverse", "rlcr", "flame-chase", "hma", "kda", "qda", "hoa", "proof-agents")
+
     @classmethod
     def setUpClass(cls) -> None:
         logo = g.parse_logo(LOGO)
         cls.films = {theme: g.film(theme, logo) for theme in ("light", "dark")}
 
     def test_public_copy_and_no_results_in_generated_or_committed_banners(self) -> None:
-        expected = {
+        expected = [
             "We build the flow", "around the agents.", "humanfia.ai", "Humanize",
             "AGENT RUNTIME", "Program the flow in Python.", "Run agents in parallel.",
             "Build", "Test", "Review", "Choose", "where to", "run.", "Local", "Container", "Cluster",
             "One budget.", "Shared across", "subflows.", "Resume from a checkpoint.",
             "Save", "Continue", "Scale", "out.",
-            "KDA", "GPU kernel design", "Humanize Proof Agents", "Lean proofs",
-        }
+            "Flowverse", "Discover reusable", "Humanize flows.",
+            "RLCR", "Plan", "Build", "Review",
+            "Flame-Chase", "Fresh sessions. One shared repository.",
+            "HMA", "Agents take turns", "on ML experiments.",
+            "KDA", "Design and tune", "GPU kernels.",
+            "QDA", "LLM quantization recipes",
+            "HOA", "Olympiad problems", "in math and science.",
+            "Humanize", "Proof Agents", "Formal proofs in Lean.",
+        ]
         for theme, svg in self.films.items():
             committed = (g.PROFILE / f"humanfia-portfolio-{theme}.svg").read_text()
             for source in (svg, committed):
@@ -136,7 +145,7 @@ class Banner(unittest.TestCase):
             for el in root.iter():
                 if el.tag not in (f"{{{g.SVG_NS}}}animate", f"{{{g.SVG_NS}}}animateTransform"):
                     continue
-                self.assertEqual(el.get("dur"), "30s")
+                self.assertEqual(el.get("dur"), "60s")
                 self.assertEqual(el.get("repeatCount"), "indefinite")
                 times = list(map(float, el.get("keyTimes").split(";")))
                 values = el.get("values").split(";")
@@ -167,22 +176,36 @@ class Banner(unittest.TestCase):
         for svg in self.films.values():
             motion = ET.fromstring(svg).find(".//{*}g[@class='motion']")
             previous_end = None
-            for name in ("language", "dispatch", "environments", "budgets", "recovery", "fleet", "applications"):
+            for name in ("language", "dispatch", "environments", "budgets", "recovery", "fleet", *self.projects):
                 scene = motion.find(f"{{*}}g[@id='{name}']")
                 display = scene.find("{*}animate[@attributeName='display']")
-                _, start, stop, _ = [float(t) * 30 for t in display.get("keyTimes").split(";")]
+                _, start, stop, _ = [float(t) * g.Film.T for t in display.get("keyTimes").split(";")]
                 self.assertEqual(scene.get("display"), "none")
                 if previous_end is not None:
                     self.assertGreaterEqual(previous_end - start, .50)
                     self.assertIsNotNone(motion.find(f"{{*}}clipPath[@id='wipe-{name}']"))
                 self.assertGreater(stop - start, 3)
                 previous_end = stop
-            self.assertLess(previous_end, 28)
+            self.assertGreater(previous_end, 57)
+            self.assertLess(previous_end, 58)
             dot = motion.findall("{*}circle[@class='green']")[-1]
             for anim in dot:
                 values = anim.get("values").split(";")
                 self.assertEqual(values[0], dot.get(anim.get("attributeName")))
                 self.assertEqual(values[0], values[-1])
+
+    def test_project_motion_runs_during_its_own_shot(self) -> None:
+        for svg in self.films.values():
+            root = ET.fromstring(svg)
+            for name in self.projects:
+                scene = root.find(f".//{{*}}g[@id='{name}']")
+                window = scene.find("{*}animate[@attributeName='display']")
+                _, start, stop, _ = [float(t) * g.Film.T for t in window.get("keyTimes").split(";")]
+                # After the title has settled, the illustration must still change.
+                times = [float(t) * g.Film.T for anim in scene.find("{*}g").iter()
+                         if anim.get("attributeName") in ("transform", "stroke-dasharray", "width")
+                         for t in anim.get("keyTimes").split(";")]
+                self.assertTrue(any(start + 2.5 < t < stop for t in times), name)
 
 
 if __name__ == "__main__":

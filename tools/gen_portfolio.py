@@ -28,10 +28,9 @@ ET.register_namespace("xlink", XLINK_NS)
 
 W, H = 1080, 480
 HEADLINE = ("We build the flow", "around the agents.")
-# Editorial copy, not scraped site text. See the public papers linked in README.md.
-APPLICATIONS = (("KDA", "GPU kernel design"), ("Humanize Proof Agents", "Lean proofs"))
 ALT = ("Humanfia: We build the flow around the agents. Humanize runs Python flows across environments, "
-       "coordinates parallel agents, shares budgets across subflows and resumes work from checkpoints.")
+       "coordinates parallel agents, shares budgets across subflows and resumes work from checkpoints. "
+       "Explore Flowverse, RLCR, Flame-Chase, HMA, KDA, QDA, HOA and Humanize Proof Agents.")
 
 THEMES = {
     "light": {"paper": "#f4f8f9", "alt": "#e8f0f2", "ink": "#141a1f", "mute": "#5d6a72",
@@ -206,7 +205,7 @@ def _fmt(v) -> str:
 class Film:
     """All motion, including the camera, repeats on the same clock."""
 
-    T = 30
+    T = 60
 
     def _keys(self, pts: list) -> tuple[str, str]:
         T = self.T
@@ -231,7 +230,7 @@ class Film:
 
     def reveal(self, start: float, body: str, dx: float = 0, dy: float = 58) -> str:
         """A short, staggerable entrance. The rest of the shot is reading time."""
-        opacity = self.anim("opacity", [(start, 0), (start + .18, 1), (29, 1), (30, 0)])
+        opacity = self.anim("opacity", [(start, 0), (start + .18, 1), (self.T - 1, 1), (self.T, 0)])
         slide = self.tf("translate", [(start, (dx, dy)), (start + .14, (.28 * dx, .28 * dy)),
                                       (start + .29, (.04 * dx, .04 * dy)), (start + .44, (0, 0))])
         return f'<g opacity="0">{opacity}{slide}{body}</g>\n'
@@ -281,7 +280,7 @@ def ease(t: float, start: float, stop: float) -> float:
     return u * u * (3 - 2 * u)
 
 
-def samples(fn: Callable, start: float = 2, stop: float = 29) -> list:
+def samples(fn: Callable, start: float, stop: float) -> list:
     """Keep only the keyframes needed for subpixel linear interpolation in the browser."""
     frames = [(i / 12, fn(i / 12)) for i in range(round(start * 12), round(stop * 12) + 1)]
 
@@ -355,20 +354,21 @@ def poster(logo: Logo) -> tuple[str, tuple[float, float, float]]:
 def opening(f: Film, dot: tuple[float, float, float]) -> str:
     """The H's dot becomes the field for the Humanize title, then returns to its slot."""
     x, y, r = dot
+    end = f.T
     zoom = f.tf("scale", [(.65, 1), (1.2, 1.045), (1.85, 1.38), (2.45, 2.6),
-                          (27.4, 2.6), (28.3, 1.3), (28.85, 1.03), (29.25, 1)])
+                          (end - 2.6, 2.6), (end - 1.7, 1.3), (end - 1.15, 1.03), (end - .75, 1)])
     art = group('<use xlink:href="#art" x="-844" y="-240"/>', zoom, 844, 240)
     headline = group('<use xlink:href="#headline"/>',
                      f.tf("translate", [(1.45, (0, 0)), (1.85, (-68, 0)), (2.32, (-700, 0)),
-                                        (28, (-700, 0)), (28.58, (-39, 0)), (29, (0, 0))]))
+                                        (end - 2, (-700, 0)), (end - 1.42, (-39, 0)), (end - 1, (0, 0))]))
     orbit = group('<use xlink:href="#orbit" x="-844" y="-240"/>',
-                  f.tf("rotate", [(.6, 0), (2.5, -52), (27.5, -52), (29.3, 0)]), 844, 240)
+                  f.tf("rotate", [(.6, 0), (2.5, -52), (end - 2.5, -52), (end - .7, 0)]), 844, 240)
     ball = (f.anim("cx", [(.7, x), (1.4, x + 29), (1.9, 784), (2.3, 540),
-                          (27.87, 540), (28.42, 805), (28.9, x + 5), (29.25, x)])
+                          (end - 2.13, 540), (end - 1.58, 805), (end - 1.1, x + 5), (end - .75, x)])
             + f.anim("cy", [(.7, y), (1.4, y - 34), (1.9, 182), (2.5, 240),
-                            (27.87, 240), (28.42, 168), (28.9, y - 7), (29.25, y)])
-            + f.anim("r", [(.7, r), (1.42, r * 1.3), (1.78, 133), (2.3, 710), (27.87, 710),
-                           (28.35, 205), (28.66, 62), (28.97, r * .93), (29.25, r)]))
+                            (end - 2.13, 240), (end - 1.58, 168), (end - 1.1, y - 7), (end - .75, y)])
+            + f.anim("r", [(.7, r), (1.42, r * 1.3), (1.78, 133), (2.3, 710), (end - 2.13, 710),
+                           (end - 1.65, 205), (end - 1.34, 62), (end - 1.03, r * .93), (end - .75, r)]))
     return orbit + art + headline + '<use xlink:href="#brand"/>' + circle(*dot, "green", ball)
 
 
@@ -482,7 +482,7 @@ def environments(f: Film) -> str:
 
         pin = (f'<g text-anchor="end">{text(-19, 9, label, 37)}</g>' + circle(0, 0, 7, "green"))
         names += group(f.reveal(10.24 + lane * .12, pin, -15, 0), f.tf("translate", samples(anchor, 9.5, 12.5)))
-    return body + rails + group(names, f.anim("opacity", [(11.84, 1), (12.06, 0), (29.5, 0), (30, 1)]))
+    return body + rails + group(names, f.anim("opacity", [(11.84, 1), (12.06, 0), (f.T - .5, 0), (f.T, 1)]))
 
 
 def budgets(f: Film) -> str:
@@ -567,61 +567,208 @@ def fleet(f: Film) -> str:
     return body + f.reveal(20.86, title, -480, 0)
 
 
-def applications(f: Film) -> str:
-    """A tiled kernel and a proof tree are separate, compact examples of the flows."""
-    body = paper() + '<path d="M0 0H534L374 480H0Z" class="ink"/>'
-    body += '<path d="M524 0H551L391 480H364Z" class="green"/>'
+# The project reels use offsets from their own entrance, not a second animation clock.
+# Each has one visual verb and a single short description. Sources are in README.md.
+def caption(f: Film, t: float, name: str, size: int, first: str, second: str,
+            x: int = 50, colour: str = "ink") -> str:
+    title = f.reveal(t + .28, text(x - 5, 203, name, size), -78, 26)
+    description = f.reveal(t + .57, text(x, 294, first, 51, 700) + text(x, 351, second, 51, 700))
+    return f'<g class="{colour}">{title}{description}</g>'
+
+
+def flowverse(f: Film, t: float) -> str:
+    """Fan out a catalogue of flows, then pull the selected entry forward."""
+    body = paper() + '<path d="M681 0H1080V480H521Z" fill="url(#dots)"/>'
+    body += caption(f, t, "Flowverse", 105, "Discover reusable", "Humanize flows.")
+    body += f.reveal(t + .72, line("M52 397H382L477 365", "green", 10), -200, 0)
+    cards = ""
+    for i in range(5):
+        at = t + .24 + .13 * i
+        colour = ("ink", "cyan", "ink", "green", "ink")[i]
+        contrast = "paper" if colour == "ink" else "night"
+        card = (f'<rect x="-100" y="-280" width="200" height="324" class="{colour}"/>'
+                + line("M-68-247H48M-68-225H8M-68-35H66", contrast, 8)
+                + line("M-52-123H-26L11-160H52M-26-123 11-86H52", contrast, 6))
+        for x, y in ((-52, -123), (52, -160), (52, -86)):
+            card += circle(x, y, 13, contrast)
+        card += circle(0, 0, 18, contrast)
+        angle = (i - 2) * 19
+        fan = f.tf("rotate", [(at, 0), (at + .69, angle), (t + 2.02, angle),
+                              (t + 2.79, angle * .28), (t + 4.5, angle * .65)])
+        lift = f.tf("translate", [(at, (0, 420)), (at + .55, (0, -9)), (at + .8, (0, 0)),
+                                  (t + 2.1, (0, 0)), (t + 2.85, (0, -52 if i == 4 else 56))])
+        cards += group(group(card, lift), fan)
+    scale = f.tf("scale", [(t + .4, .83), (t + 1.8, 1), (t + 3.1, 1.09), (t + 4.5, 1.02)])
+    return body + group(cards, scale, 812, 391)
+
+
+def rlcr(f: Film, t: float) -> str:
+    """Orbit the draft through planning, implementation and review."""
+    body = paper("green") + '<path d="M547 0H1080V480H387Z" class="night"/>'
+    body += f.reveal(t + .28, f'<g class="night">{text(43, 284, "RLCR", 134)}</g>', -270, 0)
+    dial = ring(151, "white", 5) + ring(192, "cyan", 12, "3 17")
+    for i in range(3):
+        dial += f'<g transform="rotate({i * 120})"><path class="white" d="M151-38l-17-36h34Z"/></g>'
+    dial += group(circle(0, -151, 28, "green") + circle(0, -151, 10, "night"),
+                  f.tf("rotate", [(t + .46, 0), (t + 1.28, 120), (t + 1.62, 120),
+                                  (t + 2.43, 240), (t + 2.77, 240), (t + 3.64, 360), (t + 4.65, 480)]))
+    body += group(f.pop(t + .14, dial), x=746, y=240)
+    for i, label in enumerate(("Plan", "Build", "Review")):
+        at = t + .42 + i * 1.08
+        title = f'<g class="white" text-anchor="middle">{text(746, 262, label, 66)}</g>'
+        phase = f.reveal(at, title, 0, 36)
+        if i < 2:
+            phase = group(phase, f.anim("opacity", [(at + .85, 1), (at + 1.08, 0), (f.T - 1, 0), (f.T, 1)]))
+        body += phase
+    return body
+
+
+def flame_chase(f: Film, t: float) -> str:
+    """The baton crosses fresh session boundaries while the repository persists."""
+    body = paper() + f.reveal(t + .24, text(46, 111, "Flame-Chase", 99), -150, 0)
+    body += f.reveal(t + .45, text(52, 181, "Fresh sessions. One shared repository.", 49, 700))
+    body += '<path d="M0 260H1080V440H0Z" fill="url(#dots)"/>'
+    body += line("M0 345H1080", "ink", 8)
+    path = []
+    for i in range(5):
+        x, at = 116 + i * 212, t + .68 + .74 * i
+        gate = (circle(0, 0, 71, "paper") + ring(67, "ink", 8)
+                + group(ring(52, "cyan", 12, "122 41"), f.tf("rotate", [(at, 0), (at + .8, 180)])))
+        body += group(f.pop(at - .33, gate), x=x, y=345)
+        path += [(at, (x, 345)), (at + .21, (x, 345))]
+        if i < 4:
+            path += [(at + .33, (x + 39, 283)), (at + .47, (x + 106, 257)), (at + .61, (x + 173, 283))]
+    baton = circle(0, 0, 39, "green") + line("M-15 0H15M0-15 15 0 0 15", "night", 8)
+    return body + group(f.pop(t + .4, baton), f.tf("translate", path))
+
+
+def hma(f: Film, t: float) -> str:
+    """Alternating agents add their work to a single persistent stack."""
+    body = paper("night") + '<path d="M0 0H522L362 480H0Z" fill="url(#hatch)"/>'
+    body += caption(f, t, "HMA", 142, "Agents take turns", "on ML experiments.", 555, "white")
+    stack = ""
+    for i in range(5):
+        at = t + .35 + i * .67
+        sign = 1 if i % 2 else -1
+        colour = "cyan" if i % 2 else "green"
+        tile = (f'<path class="{colour}" d="M-160 0 0-54 160 0 0 54Z"/>'
+                + line("M-160 9 0 63 160 9", "white", 5)
+                + line("M-84 0 0-28 84 0M0-28V28", "night", 5)
+                + circle(0, 28, 10, "night"))
+        handoff = f.tf("translate", [(at, (sign * 125, -160)), (at + .35, (0, -83)),
+                                     (at + .59, (0, 4)), (at + .68, (0, 0))])
+        stack += group(f.reveal(at, tile, 0, 0), handoff, 260, 365 - i * 57)
+    return body + stack
+
+
+def kda(f: Film, t: float) -> str:
+    body = paper() + '<path d="M0 0H579L419 480H0Z" class="ink"/>'
+    body += caption(f, t, "KDA", 139, "Design and tune", "GPU kernels.", 590)
+    array = ""
     for i in range(4):
         for j in range(4):
-            t = 23.74 + .115 * (i + j)
+            at = t + .22 + .115 * (i + j)
             colour = ("green", "cyan", "paper")[(i + 2 * j) % 3]
             tile = f'<path d="M0-21 46-6 0 9-46-6Z" class="{colour}"/>'
             tile += line("M-46 1 0 16 46 1", colour, 5)
-            lift = f.tf("translate", [(t + .41, (0, 0)), (t + .85, (0, -28)), (t + 1.42, (0, 0)),
-                                      (t + 2.13, (0, 0)), (t + 2.62, (0, -18))])
-            body += group(f.pop(t, tile), lift, 237 + (i - j) * 48, 102 + (i + j) * 25)
+            lift = f.tf("translate", [(at + .41, (0, 0)), (at + .85, (0, -28)), (at + 1.42, (0, 0)),
+                                      (at + 2.13, (0, 0)), (at + 2.62, (0, -40)), (at + 3.27, (0, 0))])
+            array += group(f.pop(at, tile), lift, (i - j) * 48, (i + j - 3) * 30)
+    zoom = f.tf("scale", [(t, 2.5), (t + 1.25, 1.1), (t + 3.5, 1.24), (t + 4.6, .8)])
+    return body + group(array, zoom, 250, 251)
+
+
+def qda(f: Film, t: float) -> str:
+    """Snap a continuous signal to discrete levels as the scan head passes."""
+    body = paper("night") + f.reveal(t + .18, f'<g class="green">{text(45, 130, "QDA", 122)}</g>', -110, 0)
+    body += f.reveal(t + .43, f'<g class="white">{text(352, 117, "LLM quantization recipes", 58)}</g>')
+    # The same waveform is smooth ahead of the scan and stepped behind it.
+    smooth, stepped = [], []
+    for i in range(73):
+        x = i * 15
+        y = 313 + 95 * math.sin(i * .215) + 26 * math.cos(i * .38)
+        level = 193 + 48 * round((y - 193) / 48)
+        smooth.append(f"{x} {n(y)}")
+        stepped.append(f"H{x}V{level}" if i else f"M0 {level}")
+    body += line("M" + " ".join(smooth), "cyan", 16)
+    scan = [(t + .56, -20), (t + 3.86, 1110)]
+    clip = f.anim("width", [(at, x + 20) for at, x in scan])
+    body += f'<clipPath id="quantized"><rect x="-20" width="0" height="480">{clip}</rect></clipPath>'
+    body += ('<g clip-path="url(#quantized)"><rect y="161" width="1080" height="319" class="night"/>'
+             + line("".join(stepped), "green", 20) + '</g>')
+    needle = line("M0 161V455", "white", 4) + circle(0, 161, 12, "white")
+    return body + group(needle, f.tf("translate", [(at, (x, 0)) for at, x in scan]))
+
+
+def hoa(f: Film, t: float) -> str:
+    """Construct a geometry problem with a compass and straightedge."""
+    body = paper("green") + caption(f, t, "HOA", 142, "Olympiad problems", "in math and science.", 48, "night")
+    centre = (800, 240)
+    compass = circle(0, 0, 211, "night") + ring(194, "white", 3, "2 15")
+    drawing = f.anim("stroke-dasharray", [(t + .42, (0, 1160)), (t + 2.22, (1160, 1160))])
+    compass += f'<circle r="168" stroke-width="4" fill="none" class="line-cyan">{drawing}</circle>'
+    hand = line("M0 0H168", "green", 6) + circle(168, 0, 13, "green")
+    compass += group(hand, f.tf("rotate", [(t + .42, 0), (t + 2.06, 360), (t + 3.9, 480)]))
+    for i, d in enumerate(("M168 0 -84 145", "M-84 145 -84-145", "M-84-145 168 0", "M-84 0H168")):
+        at = t + 1.29 + i * .44
+        compass += line(d, "white", 6, f.anim("stroke-dasharray", [(at, (0, 320)), (at + .48, (320, 320))]))
+    for x, y in ((168, 0), (-84, 145), (-84, -145), (0, 0)):
+        compass += group(f.pop(t + 1.3, circle(0, 0, 12, "green")), x=x, y=y)
+    return body + group(f.pop(t + .15, compass), f.tf("rotate", [(t, 0), (t + 4.5, -54)]), *centre)
+
+
+def proof_agents(f: Film, t: float) -> str:
+    body = paper() + '<path d="M685 0H1080V480H525Z" fill="url(#dots)" opacity=".5"/>'
+    body += f.reveal(t + .23, text(44, 161, "Humanize", 89) + text(44, 248, "Proof Agents", 86))
+    body += f.reveal(t + .56, text(50, 345, "Formal proofs in Lean.", 46, 700))
     tree, nodes = "", ""
-    for level in range(3):
+    for level in range(4):
         count = 2 ** level
         for i in range(count):
-            x = (i + .5) * 498 / count - 249
-            y = 84 * level
-            start = 24.01 + .39 * level + i * .08
+            x = (i + .5) * 460 / count - 230
+            y = 99 * level
+            start = t + .44 + .39 * level + i * .06
             if level:
-                parent = x + (1 if i % 2 == 0 else -1) * 249 / count
+                parent = x + (1 if i % 2 == 0 else -1) * 230 / count
                 draw = f.anim("stroke-dasharray", [(start - .29, (0, 190)), (start, (190, 190))])
-                tree += line(f"M{n(parent)} {y - 84}L{n(x)} {y}", "ink", 5, draw)
-            node = circle(0, 0, 26, "ink") + circle(0, 0, 11, "paper")
-            node += f.pop(25.55 + (2 - level) * .39 + i * .065, circle(0, 0, 23, "green"))
+                tree += line(f"M{n(parent)} {y - 99}L{n(x)} {y}", "ink", 5, draw)
+            node = circle(0, 0, 24, "ink") + circle(0, 0, 11, "paper")
+            node += f.pop(t + 2.32 + (3 - level) * .43 + i * .052, circle(0, 0, 21, "green"))
             nodes += group(f.pop(start, node), x=x, y=y)
-    body += group(tree + nodes, x=779, y=74)
-    for i, (name, subject) in enumerate(APPLICATIONS):
-        label = text(0, 358, name, 47) + text(0, 410, subject, 37, 500)
-        body += f.reveal(23.86 + .3 * i, f'<g class="{"ink" if i else "paper"}" '
-                         f'transform="translate({514 if i else 48} 0)">{label}</g>')
-    return body
+    return body + group(tree + nodes, x=815, y=88)
 
 
 def storyboard(dot: tuple[float, float, float]) -> str:
     f = Film()
     # Each scene owns the whole frame. It remains live under the following diagonal wipe.
-    shots = [
+    features = [
         ("dispatch", 5.05, dispatch, None),
         ("environments", 8.55, environments, (962, 280)),
         ("budgets", 12.45, budgets, None),
         ("recovery", 16.11, recovery, (269, 240)),
         ("fleet", 20.06, fleet, (967, 203)),
-        ("applications", 23.51, applications, None),
     ]
+    projects = [
+        ("flowverse", 23.51, flowverse, None),
+        ("rlcr", 27.65, rlcr, (812, 391)),
+        ("flame-chase", 31.81, flame_chase, None),
+        ("hma", 36.04, hma, (964, 345)),
+        ("kda", 40.18, kda, None),
+        ("qda", 44.24, qda, (250, 251)),
+        ("hoa", 48.46, hoa, None),
+        ("proof-agents", 52.79, proof_agents, (800, 240)),
+    ]
+    shots = [(name, start, draw(f), origin) for name, start, draw, origin in features]
+    shots.extend((name, start, draw(f, start), origin) for name, start, draw, origin in projects)
     body = opening(f, dot)
     language_window = f.anim("display", [(0, "none"), (1.93, "inline"), (5.6, "none")])
     body += f'<g id="language" display="none">{language_window}{language(f)}</g>'
-    for (name, start, draw, origin), stop in zip(shots, [s[1] for s in shots[1:]] + [27.35]):
-        body += f.shot(name, start, stop, draw(f), origin)
+    for (name, start, scene, origin), stop in zip(shots, [s[1] for s in shots[1:]] + [f.T - 2.65]):
+        body += f.shot(name, start, stop, scene, origin)
     # The final disc fills the frame at exactly the radius where the opening layer takes over.
-    shutter = f.anim("r", [(27.14, 0), (27.38, 120), (27.83, 710)])
+    shutter = f.anim("r", [(f.T - 2.86, 0), (f.T - 2.62, 120), (f.T - 2.17, 710)])
     body += group(circle(540, 240, 0, "green", shutter),
-                  f.anim("display", [(0, "none"), (27.14, "inline"), (27.87, "none")]))
+                  f.anim("display", [(0, "none"), (f.T - 2.86, "inline"), (f.T - 2.13, "none")]))
     return body
 
 
