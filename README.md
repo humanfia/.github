@@ -22,11 +22,15 @@ The [org profile](profile/README.md) links to humanfia.ai. Its `<picture>` choos
 `humanfia-portfolio-*.svg`. For reduced motion it selects a matching `humanfia-poster-*.svg`
 first: some browsers do not pass the preference through to SVGs embedded as images.
 
-The 30-second loop follows the green dot from the H into a Python flow. A flat strip on the
-mark's one-in-three diagonal opens into parallel tracks. The camera moves in as one agent pauses
-and resumes, then pulls back as the tracks merge, stack and fold back into the mark.
-The generator projects the geometry into SVG polygons. All elements share one SMIL clock;
-there are no scripts, web fonts or external assets.
+The 30-second loop follows the green dot from the H into a Python flow. A task fans out to
+agents that build, test and review. A flat ribbon unfolds into three execution environments,
+one budget splits across subflows, and a trace rewinds to a checkpoint before continuing on a
+new branch. The camera pulls back from one worker to a network of machines. A kernel tile grid
+and a proof tree close the loop before the green dot returns to the H.
+
+The generator projects the 3D geometry into SVG polygons. The scenes share one SMIL clock
+and overlap during transitions: a signal expands into the next scene or a panel sweeps across
+on the mark's one-in-three diagonal. There are no scripts, web fonts or external assets.
 
 The copy describes mechanisms, not results. It draws on
 [Humanize 2: Flows as Programs for Large-Scale Agentic Work](https://github.com/humanfia/papers/blob/main/humanize-paper-v2.pdf).

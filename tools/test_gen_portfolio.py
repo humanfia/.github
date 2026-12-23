@@ -99,8 +99,10 @@ class Banner(unittest.TestCase):
     def test_public_copy_and_no_results_in_generated_or_committed_banners(self) -> None:
         expected = {
             "We build the flow", "around the agents.", "humanfia.ai", "Humanize",
-            "Write flows", "in Python.", "Run agents", "in parallel.",
-            "Pause at a", "checkpoint.", "Resume", "from there.", "Merge the", "branches.",
+            "AGENT RUNTIME", "Program the flow in Python.", "Run agents in parallel.",
+            "Build", "Test", "Review", "Choose", "where to", "run.", "Local", "Container", "Cluster",
+            "One budget.", "Shared across", "subflows.", "Resume from a checkpoint.",
+            "Save", "Continue", "Scale", "out.",
             "KDA", "GPU kernel design", "Humanize Proof Agents", "Lean proofs",
         }
         for theme, svg in self.films.items():
@@ -121,7 +123,7 @@ class Banner(unittest.TestCase):
                         self.assertTrue(value.startswith("#") and value[1:] in ids)
             self.assertNotRegex(svg, r"<script|Gradient|@font-face|@import")
             colours = set(re.findall(r"#[\da-fA-F]{6}\b", svg))
-            self.assertLessEqual(colours, set(g.THEMES[theme].values()) | {"#141a1f"})
+            self.assertLessEqual(colours, set(g.THEMES[theme].values()) | {"#141a1f", "#e8f0f2"})
             self.assertTrue(all(int(el.get("font-size")) >= 34 for el in root.findall(".//{*}text")))
             self.assertIn("prefers-reduced-motion:reduce", svg)
             self.assertIn(".motion{display:none}", svg)
@@ -142,23 +144,40 @@ class Banner(unittest.TestCase):
                 self.assertEqual((times[0], times[-1]), (0, 1))
                 self.assertEqual(times, sorted(set(times)))
                 self.assertEqual(len({len(v.split()) for v in values}), 1)
+                if el.get("attributeName") == "display":
+                    self.assertEqual(values, ["none", "inline", "none", "none"])
+                    continue
                 self.assertTrue(all(math.isfinite(float(x)) for v in values for x in v.split()))
                 if el.get("attributeName") == "points":
                     self.assertEqual(len(values[0].split()), 8)
                 if el.get("attributeName") == "opacity":
                     self.assertEqual(values[0], values[-1])
 
-    def test_projection_and_loop(self) -> None:
-        flat, wide, close = g.camera(4), g.camera(10), g.camera(14)
+    def test_projections_open_and_fold_back_to_one_ribbon(self) -> None:
+        flat, wide, close = g.camera(8.9), g.camera(10.7), g.camera(12.72)
         self.assertEqual(flat.project(0, 0, 0), flat.project(0, 0, -36))
         self.assertNotEqual(wide.project(0, 0, 0), wide.project(0, 0, -36))
         self.assertLess(wide.project(150, 0, 0)[2], wide.project(-150, 0, 0)[2])
         self.assertGreater(close.zoom, wide.zoom)
-        self.assertEqual(g.runner(14, 0), g.runner(15, 0))
-        self.assertNotEqual(g.runner(14, 1), g.runner(15, 1))
-        self.assertEqual(g.camera(0), g.camera(30))
+        self.assertEqual(close.project(0, 0, 0), close.project(0, 0, -36))
+        self.assertEqual((flat.spread, close.spread), (0, 0))
+        self.assertGreater(wide.spread, 0)
+
+    def test_scene_reveals_overlap_and_close_before_the_loop(self) -> None:
         for svg in self.films.values():
             motion = ET.fromstring(svg).find(".//{*}g[@class='motion']")
+            previous_end = None
+            for name in ("language", "dispatch", "environments", "budgets", "recovery", "fleet", "applications"):
+                scene = motion.find(f"{{*}}g[@id='{name}']")
+                display = scene.find("{*}animate[@attributeName='display']")
+                _, start, stop, _ = [float(t) * 30 for t in display.get("keyTimes").split(";")]
+                self.assertEqual(scene.get("display"), "none")
+                if previous_end is not None:
+                    self.assertGreaterEqual(previous_end - start, .50)
+                    self.assertIsNotNone(motion.find(f"{{*}}clipPath[@id='wipe-{name}']"))
+                self.assertGreater(stop - start, 3)
+                previous_end = stop
+            self.assertLess(previous_end, 28)
             dot = motion.findall("{*}circle[@class='green']")[-1]
             for anim in dot:
                 values = anim.get("values").split(";")

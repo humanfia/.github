@@ -30,7 +30,8 @@ W, H = 1080, 480
 HEADLINE = ("We build the flow", "around the agents.")
 # Editorial copy, not scraped site text. See the public papers linked in README.md.
 APPLICATIONS = (("KDA", "GPU kernel design"), ("Humanize Proof Agents", "Lean proofs"))
-ALT = "Humanfia: We build the flow around the agents. Humanize runs agent workflows written in Python."
+ALT = ("Humanfia: We build the flow around the agents. Humanize runs Python flows across environments, "
+       "coordinates parallel agents, shares budgets across subflows and resumes work from checkpoints.")
 
 THEMES = {
     "light": {"paper": "#f4f8f9", "alt": "#e8f0f2", "ink": "#141a1f", "mute": "#5d6a72",
@@ -228,6 +229,52 @@ class Film:
         return (f'<animateTransform attributeName="transform" type="{kind}" dur="{n(self.T)}s" '
                 f'repeatCount="indefinite" values="{values}" keyTimes="{times}"/>')
 
+    def reveal(self, start: float, body: str, dx: float = 0, dy: float = 58) -> str:
+        """A short, staggerable entrance. The rest of the shot is reading time."""
+        opacity = self.anim("opacity", [(start, 0), (start + .18, 1), (29, 1), (30, 0)])
+        slide = self.tf("translate", [(start, (dx, dy)), (start + .14, (.28 * dx, .28 * dy)),
+                                      (start + .29, (.04 * dx, .04 * dy)), (start + .44, (0, 0))])
+        return f'<g opacity="0">{opacity}{slide}{body}</g>\n'
+
+    def pop(self, start: float, body: str) -> str:
+        return group(body, self.tf("scale", [(start, 0), (start + .17, 1.08), (start + .32, 1)]))
+
+    def shot(self, name: str, start: float, stop: float, body: str, origin: tuple | None) -> str:
+        # The outgoing scene stays live for the whole half-second reveal. Match
+        # circular reveals to the outgoing signal; use the H's diagonal elsewhere.
+        if origin:
+            x, y = origin
+            grow = self.anim("r", [(start, 0), (start + .1, 62), (start + .36, 897), (start + .5, 1210)])
+            mask = circle(x, y, 0, "ink", grow)
+            edge = f'<circle cx="{x}" cy="{y}" fill="none" class="line-green" stroke-width="25">{grow}</circle>'
+        else:
+            sweep = [(start, (1280, 0)), (start + .12, (1020, 0)),
+                     (start + .36, (-75, 0)), (start + .5, (-174, 0))]
+            slide = self.tf("translate", sweep)
+            mask = f'<path d="M160 0H2400V480H0Z">{slide}</path>'
+            edge = f'<path d="M160 0H122L-38 480H0Z" class="green">{slide}</path>'
+        visibility = self.anim("display", [(0, "none"), (start, "inline"), (stop + .51, "none")])
+        return (f'<clipPath id="wipe-{name}">{mask}</clipPath>'
+                f'<g id="{name}" display="none">{visibility}'
+                f'<g clip-path="url(#wipe-{name})">{body}</g>{edge}</g>\n')
+
+
+def group(body: str, motion: str = "", x: float = 0, y: float = 0) -> str:
+    return f'<g transform="translate({n(x)} {n(y)})"><g>{motion}{body}</g></g>'
+
+
+def paper(colour: str = "paper") -> str:
+    return f'<rect width="{W}" height="{H}" class="{colour}"/>'
+
+
+def line(d: str, colour: str = "ink", width: float = 3, motion: str = "") -> str:
+    return f'<path d="{d}" class="line-{colour}" stroke-width="{width}" fill="none">{motion}</path>'
+
+
+def ring(r: float, colour: str, width: float, dash: str = "") -> str:
+    return (f'<circle r="{n(r)}" class="line-{colour}" stroke-width="{n(width)}" '
+            f'fill="none" stroke-dasharray="{dash or "none"}"/>')
+
 
 def ease(t: float, start: float, stop: float) -> float:
     u = min(1., max(0., (t - start) / (stop - start)))
@@ -261,7 +308,6 @@ class Camera:
     zoom: float
     pan: float
     spread: float
-    lift: float
     turn: float
 
     def project(self, x: float, y: float, z: float) -> tuple[float, float, float]:
@@ -269,95 +315,8 @@ class Camera:
         c, s = math.cos(self.turn), math.sin(self.turn)
         x, y = c * x - s * y, s * x + c * y
         k = self.zoom / (1 + self.depth * (.00065 * x - .00085 * y - .0004 * z))
-        return (798 + self.pan + k * (x + (.63 + .35 * self.lift) * y * self.depth),
-                221 + k * ((.82 - .22 * self.lift) * y - x / 3 - z * self.depth), k)
-
-
-def camera(t: float) -> Camera:
-    depth = ease(t, 4.6, 7) - ease(t, 25.6, 27.5)
-    wide = ease(t, 5.3, 9) - ease(t, 25.5, 27.8)
-    close = ease(t, 11.4, 13.6) - ease(t, 16, 18.6)
-    spread = ease(t, 6.8, 9) - ease(t, 18.3, 20.6)
-    lift = ease(t, 20.6, 22.6) - ease(t, 25, 26.8)
-    turn = .32 * (ease(t, 21, 25.35) - ease(t, 25.35, 27))
-    return Camera(depth, 1.28 - .42 * wide + .77 * close + .04 * lift,
-                  114 * close + 28 * lift, 118 * spread, lift, turn)
-
-
-def runner(t: float, lane: int) -> tuple[float, float, float]:
-    view = camera(t)
-    # The centre agent pauses at its checkpoint while the others continue.
-    progress = (ease(t, 8.8, 13) + ease(t, 15, 18) if lane == 0
-                else 2 * ease(t, 8.8 + .45 * lane, 17 - .6 * lane))
-    x = -151 + 151 * progress - 151 * ease(t, 20.6, 22.6)
-    x += 125 * ease(t, 25, 26.8)
-    height = 89 * view.lift
-    px, py, k = view.project(x, lane * view.spread, height)
-    radius = 23 * k
-    return px, py - radius * view.depth, radius
-
-
-def track(clock: Film, lane: int) -> str:
-    """A strip of paper opens into a beam. Animate the same four corners of each face."""
-    def face(vertices: list, colour: str, start: float = 3, stop: float = 28) -> str:
-        def points(t: float) -> tuple:
-            view = camera(t)
-            # On the merge, the rails widen into a stack of computing planes.
-            return tuple(v for x, y, z in vertices for v in view.project(
-                x * (1 - .29 * view.lift), y * (1 + 2.5 * view.lift) + lane * view.spread,
-                z + lane * 89 * view.lift)[:2])
-        pts = samples(points, start, stop)
-        return (f'<polygon points="{_fmt(pts[0][1])}" class="{colour}">'
-                f'{clock.anim("points", pts)}</polygon>\n')
-
-    # The two extra lanes are hidden when coincident. The top face covers shared edges.
-    body = (
-        face([(-188, 32, 0), (188, 32, 0), (188, 32, -36), (-188, 32, -36)], "side")
-        + face([(-188, -32, 0), (-188, 32, 0), (-188, 32, -36), (-188, -32, -36)], "cyan")
-        + face([(-188, -32, 0), (188, -32, 0), (188, 32, 0), (-188, 32, 0)], "ink")
-    )
-    markings = (face([(-157, -2, 0), (157, -2, 0), (157, 2, 0), (-157, 2, 0)], "paper")
-                + face([(-5, -32, 0), (5, -32, 0), (5, 32, 0), (-5, 32, 0)], "cyan"))
-    body += f'<g>{clock.anim("opacity", [(20.6, 1), (21.5, 0), (26, 0), (26.8, 1)])}{markings}</g>'
-    if lane == 1:
-        grid = ""
-        for x in (-94, 0, 94):
-            grid += face([(x - 2, -32, 0), (x + 2, -32, 0), (x + 2, 32, 0), (x - 2, 32, 0)], "paper", 21, 26)
-        for y in (-16, 0, 16):
-            grid += face([(-188, y - .5, 0), (188, y - .5, 0), (188, y + .5, 0), (-188, y + .5, 0)], "paper", 21, 26)
-        body += f'<g opacity="0">{clock.anim("opacity", [(21.5, 0), (22.6, 1), (25, 1), (26, 0)])}{grid}</g>'
-    if not lane:
-        return body
-    visible = [(6.8, 0), (7.05, 1), (11.5, 1), (13.5, .12), (16, .12), (18.5, 1),
-               (20.35, 1), (20.6, 0), (20.85, 1), (26.55, 1), (26.8, 0)]
-    return f'<g opacity="0">{clock.anim("opacity", visible)}{body}</g>'
-
-
-def moving_dot(clock: Film, dot: tuple[float, float, float], lane: int) -> str:
-    def position(t: float) -> tuple:
-        travel = ease(t, 2.2, 4.4) - ease(t, 26.6, 28.7)
-        x, y, r = (a + (b - a) * travel for a, b in zip(dot, runner(t, lane)))
-        return x, y - 260 * travel * (1 - travel), r + 48 * travel * (1 - travel)
-
-    path = samples(position, 6.75, 20.75) if lane else samples(position)
-    motion = "".join(clock.anim(attr, [(t, values[i]) for t, values in path])
-                     for i, attr in enumerate(("cx", "cy", "r")))
-    if lane:
-        motion += clock.anim("opacity", [(6.8, 0), (7.8, 1), (11.5, 1), (13.5, .3),
-                                         (16, .3), (18.5, 1), (19.8, 1), (20.6, 0)])
-        return circle(*dot, "green", motion)
-
-    # A pulse and a small pause/play cutout mark the checkpoint in close-up.
-    follow = clock.tf("translate", [(t, v[:2]) for t, v in path if 12 <= t <= 17])
-    pause = clock.anim("opacity", [(13, 0), (13.35, 1), (14.75, 1), (15, 0)])
-    resume = clock.anim("opacity", [(15, 0), (15.25, 1), (15.85, 1), (16.2, 0)])
-    pulse = clock.anim("r", [(13, 37), (13.55, 72), (14.2, 88)])
-    fade = clock.anim("opacity", [(13, 0), (13.2, 1), (14.2, 0)])
-    return (circle(*dot, "green", motion)
-            + f'<g fill="#141a1f">{follow}'
-            + f'<circle fill="none" stroke="#76b900" stroke-width="3" opacity="0">{pulse}{fade}</circle>'
-            + f'<path opacity="0" d="M-13-15h9v30h-9zM4-15h9v30H4z">{pause}</path>'
-            + f'<path opacity="0" d="M-10-17 17 0-10 17Z">{resume}</path></g>')
+        return (798 + self.pan + k * (x + .63 * y * self.depth),
+                221 + k * (.82 * y - x / 3 - z * self.depth), k)
 
 
 def text(x: float, y: float, copy: str, size: int, weight: int = 800) -> str:
@@ -393,64 +352,292 @@ def poster(logo: Logo) -> tuple[str, tuple[float, float, float]]:
     return art, dot
 
 
-def captions(clock: Film) -> str:
-    def cue(start: float, stop: float, body: str) -> str:
-        opacity = clock.anim("opacity", [(start, 0), (start + .35, 1), (stop - .3, 1), (stop, 0)])
-        slide = clock.tf("translate", [(start, (18, 18)), (start + .2, (3, 3)),
-                                       (start + .45, (0, 0)), (stop - .3, (0, 0)), (stop, (-9, -9))])
-        return f'<g opacity="0">{opacity}{slide}{body}</g>\n'
+def opening(f: Film, dot: tuple[float, float, float]) -> str:
+    """The H's dot becomes the field for the Humanize title, then returns to its slot."""
+    x, y, r = dot
+    zoom = f.tf("scale", [(.65, 1), (1.2, 1.045), (1.85, 1.38), (2.45, 2.6),
+                          (27.4, 2.6), (28.3, 1.3), (28.85, 1.03), (29.25, 1)])
+    art = group('<use xlink:href="#art" x="-844" y="-240"/>', zoom, 844, 240)
+    headline = group('<use xlink:href="#headline"/>',
+                     f.tf("translate", [(1.45, (0, 0)), (1.85, (-68, 0)), (2.32, (-700, 0)),
+                                        (28, (-700, 0)), (28.58, (-39, 0)), (29, (0, 0))]))
+    orbit = group('<use xlink:href="#orbit" x="-844" y="-240"/>',
+                  f.tf("rotate", [(.6, 0), (2.5, -52), (27.5, -52), (29.3, 0)]), 844, 240)
+    ball = (f.anim("cx", [(.7, x), (1.4, x + 29), (1.9, 784), (2.3, 540),
+                          (27.87, 540), (28.42, 805), (28.9, x + 5), (29.25, x)])
+            + f.anim("cy", [(.7, y), (1.4, y - 34), (1.9, 182), (2.5, 240),
+                            (27.87, 240), (28.42, 168), (28.9, y - 7), (29.25, y)])
+            + f.anim("r", [(.7, r), (1.42, r * 1.3), (1.78, 133), (2.3, 710), (27.87, 710),
+                           (28.35, 205), (28.66, 62), (28.97, r * .93), (29.25, r)]))
+    return orbit + art + headline + '<use xlink:href="#brand"/>' + circle(*dot, "green", ball)
 
-    copy = cue(3.5, 20.95, text(51, 171, "Humanize", 42)
-               + '<path d="M53 185h195" stroke="#76b900" stroke-width="6"/>')
-    for start, stop, first, second in [
-        (3.5, 7.5, "Write flows", "in Python."),
-        (7.5, 11.9, "Run agents", "in parallel."),
-        (11.9, 15, "Pause at a", "checkpoint."),
-        (15, 18.1, "Resume", "from there."),
-        (18.1, 20.95, "Merge the", "branches."),
-    ]:
-        copy += cue(start, stop, text(48, 258, first, 68) + text(48, 327, second, 68))
+
+def language(f: Film) -> str:
+    # Concentric type, rotating control-flow dial and a Python prompt on solid green.
+    dial = circle(0, 0, 254, "night") + ring(225, "green", 3)
+    dial += group(ring(203, "white", 25, "3 17") + ring(167, "green", 22, "277 42 44 33"),
+                  f.tf("rotate", [(1.9, -124), (3.4, 15), (5.9, 72)]))
+    dial += group(ring(129, "cyan", 6, "325 44 12 24") + circle(-129, 0, 13, "white"),
+                  f.tf("rotate", [(2, 120), (5.8, -145)]))
+    dial += f.pop(2.42, line("M-64-47 -14 0 -64 47M0 47H68", "white", 19))
+    dial += group('<rect width="20" height="19" class="green"/>',
+                  f.tf("translate", [(2.6, (6, 38)), (3, (77, 38)), (4.6, (77, 38)), (5.35, (8, 38))]))
+    dial_zoom = f.tf("scale", [(1.84, .04), (2.42, 1.06), (2.92, .91), (5, 1.01), (5.85, 1.22)])
+    body = group(dial, dial_zoom, 927, 222)
+    body += '<g class="night">'
+    body += f.reveal(2.3, text(48, 115, "AGENT RUNTIME", 36), -100, 33)
+    body += f.reveal(2.36, text(40, 259, "Humanize", 130), 0, 110)
+    body += f.reveal(2.6, text(49, 341, "Program the flow in Python.", 46, 700))
+    body += '</g>'
+    for i, length in enumerate((405, 236, 340)):
+        body += f.reveal(2.9 + .14 * i, line(f"M{52 + 42 * i} {387 + i * 22}h{length}", "night", 10), -310, 0)
+    return body
+
+
+def dispatch(f: Film) -> str:
+    """The same task fans out into concurrent roles and rejoins at the far hub."""
+    body = paper() + f.reveal(5.14, text(44, 100, "Run agents in parallel.", 82), -140, 0)
+    body += f.reveal(5.38, '<path class="green" d="M900 0h95l-46 138h-95Z"/>'
+                     '<path class="cyan" d="M1006 0h37l-46 138h-37Z"/>', 30, -90)
+    wires, agents, pulses = "", "", ""
+    for i, (label, icon) in enumerate([
+        ("Build", "M-7-14 -21 0 -7 14M7-14 21 0 7 14"),
+        ("Test", "M-19 0 -5 14 20-14"),
+        ("Review", "M-8-16a15 15 0 1 0 .1 0M3 9 18 24"),
+    ]):
+        y = 280 + (i - 1) * 108
+        start = 5.45 + .12 * i
+        wire = f"M118 280H224L332 {y}H748L856 280H962"
+        wires += line(wire, "ink", 5, f.anim("stroke-dasharray", [(start, (0, 1200)), (start + .95, (1200, 1200))]))
+        for j in range(2):
+            t = start + .15 + j * 1.25
+            journey = [(t, (118, 280)), (t + .21, (224, 280)), (t + .44, (332, y)),
+                       (t + 1.1, (748, y)), (t + 1.33, (856, 280)), (t + 1.52, (962, 280))]
+            pulses += group(circle(0, 0, 14, ("cyan", "green")[j]), f.tf("translate", journey))
+        block = ('<path d="M-148-40H175L148 40H-175Z" class="ink"/>'
+                 + group(line(icon, "green", 7), x=-94)
+                 + f'<g class="paper">{text(-42, 16, label, 48)}</g>')
+        agents += group(f.pop(start + .39, block), x=540, y=y)
+        for x, dt in [(332, .2), (748, .6)]:
+            agents += group(f.pop(start + dt, circle(0, 0, 7, "ink")), x=x, y=y)
+    body += wires + pulses + agents
+    for x, start, sign in [(118, 5.2, 1), (962, 6.23, -1)]:
+        hub = (circle(0, 0, 74, "paper") + ring(71, "ink", 4, "60 12")
+               + circle(0, 0, 52, "green") + circle(0, 0, 19, "night"))
+        spin = f.tf("rotate", [(start, 0), (9.1, sign * 202)])
+        body += group(f.pop(start, group(hub, spin)), x=x, y=280)
+    return body
+
+
+def camera(t: float) -> Camera:
+    dive = ease(t, 11.86, 12.72)
+    depth = ease(t, 8.95, 10.12) - dive
+    spread = ease(t, 9.15, 10.63)
+    return Camera(depth, 1.69 - .86 * spread + .67 * dive, -99 + 93 * spread - 30 * dive,
+                  120 * spread * (1 - dive), -.12 * depth + .31 * ease(t, 10.1, 12.75))
+
+
+def environments(f: Film) -> str:
+    """Project the same ribbon, lane labels and moving jobs through a single camera."""
+    body = paper() + '<path d="M540 0H1080V480H380Z" fill="url(#dots)" opacity=".48"/>'
+    body += f.reveal(8.81, text(46, 132, "Choose", 82) + text(46, 216, "where to", 82)
+                     + text(46, 300, "run.", 82), -80, 30)
+    body += f.reveal(9.16, line("M50 359H218L290 335", "green", 14)
+                     + circle(290, 335, 22, "cyan"), -150, 50)
+
+    def face(vertices: list, colour: str) -> str:
+        def points(t: float) -> tuple:
+            view = camera(t)
+            return tuple(v for x, y, z in vertices for v in view.project(x, y + lane * view.spread, z)[:2])
+        pts = samples(points, 8.5, 13.25)
+        return (f'<polygon points="{_fmt(pts[0][1])}" class="{colour}">'
+                f'{f.anim("points", pts)}</polygon>\n')
+
+    rails, names = "", ""
+    for lane, label in zip((-1, 0, 1), ("Local", "Container", "Cluster")):
+        rail = (
+            face([(-188, 34, 0), (188, 34, 0), (188, 34, -33), (-188, 34, -33)], "side")
+            + face([(-188, -34, 0), (-188, 34, 0), (-188, 34, -33), (-188, -34, -33)], "cyan")
+            + face([(-188, -34, 0), (188, -34, 0), (188, 34, 0), (-188, 34, 0)], "ink")
+            + face([(-162, -3, 0), (162, -3, 0), (162, 3, 0), (-162, 3, 0)], "paper")
+        )
+
+        def job(t: float) -> tuple:
+            view = camera(t)
+            start = 9.38 + .28 * lane
+            x, y, k = view.project(-156 + 312 * ease(t, start, start + 2.96), lane * view.spread, 0)
+            return x, y - 24 * k * view.depth, 24 * k
+
+        path = samples(job, 8.5, 13.25)
+        rail += circle(0, 0, 0, "green", "".join(
+            f.anim(attr, [(t, pos[i]) for t, pos in path]) for i, attr in enumerate(("cx", "cy", "r"))))
+        if lane:
+            rail = group(rail, f.anim("opacity", [(9.15, 0), (9.25, 1), (12.45, 1), (12.65, 0)]))
+        rails += rail
+        # Screen-facing labels follow the projected near end, not the page.
+        def anchor(t: float) -> tuple:
+            view = camera(t)
+            x, y, _ = view.project(-188, lane * view.spread, 0)
+            return x - 33, y + 17
+
+        pin = (f'<g text-anchor="end">{text(-19, 9, label, 37)}</g>' + circle(0, 0, 7, "green"))
+        names += group(f.reveal(10.24 + lane * .12, pin, -15, 0), f.tf("translate", samples(anchor, 9.5, 12.5)))
+    return body + rails + group(names, f.anim("opacity", [(11.84, 1), (12.06, 0), (29.5, 0), (30, 1)]))
+
+
+def budgets(f: Film) -> str:
+    """A parent's ring divides into three child allowances, contained by the same limit."""
+    body = paper("night") + '<path d="M0 0H570L410 480H0Z" fill="url(#hatch)"/>'
+    dial = circle(0, 0, 204, "night") + ring(212, "white", 2)
+    dial += group(ring(191, "cyan", 17, "3 12"), f.tf("rotate", [(12.4, -45), (16.65, 67)]))
+    dial += ring(155, "green", 24)
+    child = circle(0, 0, 48, "night") + ring(46, "white", 6) + ring(32, "green", 13, "120 81")
+    for i in range(3):
+        start = 13.24 + .1 * i
+        # The budget is partitioned, rather than duplicated on every lane.
+        arc = ring(155, "night", 25, "12 962")
+        dial += group(arc, f.tf("rotate", [(13.15, -90), (13.95, -90 + i * 120), (16.6, -15 + i * 120)]))
+        turn = f.tf("rotate", [(start, i * 120), (14.4, 72 + i * 120), (16.7, 237 + i * 120)])
+        radial = f.tf("translate", [(start, (0, 0)), (start + .48, (0, -93)), (15.8, (0, -84)), (16.7, (0, 0))])
+        inner = group(child, f.tf("rotate", [(start, 0), (16.6, -490)]))
+        dial += group(group(f.pop(start, inner), radial), turn)
+    dial += f.pop(12.88, circle(0, 0, 26, "cyan") + circle(0, 0, 9, "night"))
+    scale = f.tf("scale", [(12.51, 2.6), (13.1, .91), (13.42, 1), (16, 1.06), (16.68, 1.7)])
+    body += group(dial, scale, 269, 240)
+    body += '<g class="white">' + f.reveal(12.93, text(555, 176, "One budget.", 81), 100, -33)
+    body += f.reveal(13.38, text(559, 259, "Shared across", 61) + text(559, 326, "subflows.", 61), 100, -33)
+    return body + '</g>' + f.reveal(13.72, line("M561 369H955", "green", 14), 390, 0)
+
+
+def recovery(f: Film) -> str:
+    """Lay down a trace, rewind to the saved state and branch from that exact node."""
+    body = paper()
+    body += f.reveal(16.36, text(48, 102, "Resume from a checkpoint.", 73), -90, 30)
+    body += '<path d="M0 173H1080V412H0Z" fill="url(#dots)"/>'
+    body += line("M0 313H1080", "mute", 3)
+    body += line("M0 313H490L820 203H1080", "cyan", 7,
+                 f.anim("stroke-dasharray", [(18.85, (0, 1200)), (19.94, (1200, 1200))]))
+    for i, x in enumerate((95, 226, 358, 490, 622, 754, 886)):
+        shape = (circle(0, 0, 31, "ink") + circle(0, 0, 13, "paper") if x != 490
+                 else '<path d="M0-57 57 0 0 57-57 0Z" class="ink"/>' + circle(0, 0, 29, "green"))
+        body += group(f.pop(16.63 + i * .155, shape), x=x, y=313)
+    # Keep the abandoned path as context; only the live branch turns green.
+    body += line("M0 313H490", "green", 9, f.anim("stroke-dasharray", [(16.65, (0, 500)), (17.35, (500, 500))]))
+    progress = [(16.6, (0, 313)), (17.35, (490, 313)), (17.95, (886, 313)), (18.23, (886, 313)),
+                (18.8, (490, 313)), (19.07, (490, 313)), (19.66, (820, 203)), (20.37, (1080, 203))]
+    body += group(circle(0, 0, 27, "green") + circle(0, 0, 9, "night"), f.tf("translate", progress))
+    for i in range(3):
+        start = 18.6 + i * .13
+        wave = f.anim("r", [(start, 28), (start + .74, 125)])
+        fade = f.anim("opacity", [(start, 0), (start + .12, 1), (start + .74, 0)])
+        body += f'<circle cx="490" cy="313" fill="none" stroke-width="4" class="line-green">{wave}{fade}</circle>'
+    body += f.reveal(17.18, text(432, 443, "Save", 42))
+    rewind = f.anim("opacity", [(17.92, 0), (18.12, 1), (18.83, 1), (19.16, 0)])
+    body += group('<path d="M0 0 47-30V30ZM47 0 94-30V30Z" class="ink"/>', rewind, 718, 219)
+    body += f.reveal(19.17, text(750, 443, "Continue", 42))
+    return body
+
+
+def fleet(f: Film) -> str:
+    """Pull back from one worker to a field of connected, concurrently active machines."""
+    body = paper("night")
+    tile = ('<path d="M-42 0 0 14 42 0V21L0 35-42 21Z" class="cyan"/>'
+            '<path d="M0 14 42 0V21L0 35Z" class="green"/>'
+            '<path d="M-42 0 0-14 42 0 0 14Z" class="white"/>'
+            '<path d="M-20 0 0-7 20 0 0 7Z" class="night"/>')
+    body += f'<defs><g id="worker">{tile}</g></defs>'
+    links, workers = "", ""
+    for i in range(-5, 6):
+        links += line(f"M{i * 65 - 325} {i * 42 + 210}l650-420M{i * 65 - 325} {i * 42 - 210}l650 420",
+                      "cyan", 2)
+        for j in range(-5, 6):
+            x, y = (i + j) * 65, (i - j) * 42
+            if abs(y) > 295:
+                continue
+            t = 20.38 + .215 * max(abs(i), abs(j)) + .04 * (i + j)
+            rise = f.tf("translate", [(t, (0, 24)), (t + .31, (0, -11)), (t + .6, (0, 0)),
+                                      (t + 1, (0, -13)), (t + 1.45, (0, 0))])
+            unit = f.pop(t, '<use xlink:href="#worker"/>' + circle(0, 0, 6, "green"))
+            workers += group(unit, rise, x, y)
+    zoom = f.tf("scale", [(20.12, 8), (20.6, 4), (21.1, 1.8), (21.82, 1.04), (23.52, .81)])
+    pan = f.tf("translate", [(20.12, (550, 225)), (21.5, (590, 226)), (24.1, (737, 264))])
+    body += group(group(f'<g opacity=".56">{links}</g>{workers}', zoom), pan)
+    title = ('<path d="M0 0H444L284 480H0Z" class="green"/>'
+             f'<g class="night">{text(38, 212, "Scale", 98)}{text(38, 307, "out.", 98)}</g>')
+    return body + f.reveal(20.86, title, -480, 0)
+
+
+def applications(f: Film) -> str:
+    """A tiled kernel and a proof tree are separate, compact examples of the flows."""
+    body = paper() + '<path d="M0 0H534L374 480H0Z" class="ink"/>'
+    body += '<path d="M524 0H551L391 480H364Z" class="green"/>'
+    for i in range(4):
+        for j in range(4):
+            t = 23.74 + .115 * (i + j)
+            colour = ("green", "cyan", "paper")[(i + 2 * j) % 3]
+            tile = f'<path d="M0-21 46-6 0 9-46-6Z" class="{colour}"/>'
+            tile += line("M-46 1 0 16 46 1", colour, 5)
+            lift = f.tf("translate", [(t + .41, (0, 0)), (t + .85, (0, -28)), (t + 1.42, (0, 0)),
+                                      (t + 2.13, (0, 0)), (t + 2.62, (0, -18))])
+            body += group(f.pop(t, tile), lift, 237 + (i - j) * 48, 102 + (i + j) * 25)
+    tree, nodes = "", ""
+    for level in range(3):
+        count = 2 ** level
+        for i in range(count):
+            x = (i + .5) * 498 / count - 249
+            y = 84 * level
+            start = 24.01 + .39 * level + i * .08
+            if level:
+                parent = x + (1 if i % 2 == 0 else -1) * 249 / count
+                draw = f.anim("stroke-dasharray", [(start - .29, (0, 190)), (start, (190, 190))])
+                tree += line(f"M{n(parent)} {y - 84}L{n(x)} {y}", "ink", 5, draw)
+            node = circle(0, 0, 26, "ink") + circle(0, 0, 11, "paper")
+            node += f.pop(25.55 + (2 - level) * .39 + i * .065, circle(0, 0, 23, "green"))
+            nodes += group(f.pop(start, node), x=x, y=y)
+    body += group(tree + nodes, x=779, y=74)
     for i, (name, subject) in enumerate(APPLICATIONS):
-        y = 180 + 114 * i
-        copy += cue(21 + i * .3, 26.5, text(51, y, name, 45) + text(52, y + 43, subject, 35, 500))
-    return copy
+        label = text(0, 358, name, 47) + text(0, 410, subject, 37, 500)
+        body += f.reveal(23.86 + .3 * i, f'<g class="{"ink" if i else "paper"}" '
+                         f'transform="translate({514 if i else 48} 0)">{label}</g>')
+    return body
 
 
 def storyboard(dot: tuple[float, float, float]) -> str:
-    clock = Film()
-    headline = clock.anim("opacity", [(2.95, 1), (3.5, 0), (27.75, 0), (28.4, 1)])
-    cover = clock.anim("opacity", [(3, 1), (3.65, 0), (27.15, 0), (27.85, 1)])
-    zoom = clock.tf("scale", [(2.2, 1), (2.7, 1.04), (3.25, 1.22), (4, 1.6),
-                              (26.9, 1.6), (27.6, 1.15), (28, 1.03), (28.6, 1)])
-    stage = clock.anim("opacity", [(3.05, 0), (3.65, 1), (27.15, 1), (27.75, 0)])
-    planes = "".join(track(clock, lane) for lane in (-1, 0, 1))
-    agents = "".join(moving_dot(clock, dot, lane) for lane in (-1, 1, 0))
-    # The background moves less than the rails, giving the dolly its parallax.
-    parallax = clock.tf("translate", [(0, (0, 0)), (2.2, (0, 0)), (4.4, (-49, 15)), (9, (-36, -16)),
-                                      (11.4, (-36, -16)), (13.6, (32, -30)), (16, (32, -30)),
-                                      (18.6, (-36, -16)), (23, (-12, 6)), (28.7, (0, 0))])
-    return (
-        f'<g>{parallax}<use xlink:href="#orbit"/></g>\n'
-        f'<g transform="translate(844 240)">{cover}<g>{zoom}'
-        '<use xlink:href="#art" x="-844" y="-240"/></g></g>\n'
-        f'<g>{headline}<use xlink:href="#headline"/></g>\n'
-        f'<g opacity="0">{stage}{planes}</g>\n{agents}\n{captions(clock)}'
-    )
+    f = Film()
+    # Each scene owns the whole frame. It remains live under the following diagonal wipe.
+    shots = [
+        ("dispatch", 5.05, dispatch, None),
+        ("environments", 8.55, environments, (962, 280)),
+        ("budgets", 12.45, budgets, None),
+        ("recovery", 16.11, recovery, (269, 240)),
+        ("fleet", 20.06, fleet, (967, 203)),
+        ("applications", 23.51, applications, None),
+    ]
+    body = opening(f, dot)
+    language_window = f.anim("display", [(0, "none"), (1.93, "inline"), (5.6, "none")])
+    body += f'<g id="language" display="none">{language_window}{language(f)}</g>'
+    for (name, start, draw, origin), stop in zip(shots, [s[1] for s in shots[1:]] + [27.35]):
+        body += f.shot(name, start, stop, draw(f), origin)
+    # The final disc fills the frame at exactly the radius where the opening layer takes over.
+    shutter = f.anim("r", [(27.14, 0), (27.38, 120), (27.83, 710)])
+    body += group(circle(540, 240, 0, "green", shutter),
+                  f.anim("display", [(0, "none"), (27.14, "inline"), (27.87, "none")]))
+    return body
 
 
 def film(theme: str, logo: Logo, *, still: bool = False) -> str:
-    palette = THEMES[theme]
-    colours = "".join(f".{key}{{fill:{colour}}}" for key, colour in palette.items())
+    palette = {**THEMES[theme], "night": "#141a1f", "white": "#e8f0f2"}
+    colours = "".join(f".{key}{{fill:{colour}}}.line-{key}{{stroke:{colour}}}" for key, colour in palette.items())
     art, dot = poster(logo)
     title = text(48, 225, HEADLINE[0], 65) + text(48, 298, HEADLINE[1], 65)
     cover = ('<use xlink:href="#orbit"/><use xlink:href="#art"/><use xlink:href="#headline"/>'
              + circle(*dot, "green"))
     motion_css = ""
-    body = cover
+    body = cover + '<use xlink:href="#brand"/>'
     if not still:
         motion_css = ('.poster{display:none}@media (prefers-reduced-motion:reduce)'
                       '{.poster{display:inline}.motion{display:none}}')
-        body = f'<g class="poster">{cover}</g>\n<g class="motion">{storyboard(dot)}</g>'
+        body = f'<g class="poster">{body}</g>\n<g class="motion">{storyboard(dot)}</g>'
     return (
         f'<svg xmlns="{SVG_NS}" xmlns:xlink="{XLINK_NS}" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
         f'role="img" aria-labelledby="title"><title id="title">{esc(ALT)}</title>\n'
@@ -459,14 +646,16 @@ def film(theme: str, logo: Logo, *, still: bool = False) -> str:
         f'.side{{fill:{palette["alt"]};stroke:{palette["ink"]};stroke-width:2}}'
         '.glyph{stroke-width:13}.rule{stroke-width:1.5;opacity:.6}.cross{stroke-width:3}'
         f'{motion_css}</style>\n'
-        '<defs><pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse">'
+        f'<defs><g id="brand">{brand()}</g><pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse">'
         '<circle cx="5" cy="5" r="1.35" class="ink" opacity=".45"/></pattern>'
+        '<pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(18.435)">'
+        '<path d="M0 0V14" stroke="#76b900" stroke-width="4" opacity=".55"/></pattern>'
         f'<g id="art">{art}</g><g id="headline">{title}</g><g id="orbit">'
         '<circle cx="844" cy="240" r="220" fill="url(#dots)"/>'
         '<circle cx="844" cy="240" r="203" fill="none" class="rule"/>'
         '<path d="M634 37h22m-11-11v22M1022 451h22m-11-11v22" class="cross"/>'
         '</g></defs>\n<rect width="100%" height="100%" class="paper"/>'
-        f'{body}\n{brand()}</svg>\n'
+        f'{body}</svg>\n'
     )
 
 
