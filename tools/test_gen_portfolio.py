@@ -42,8 +42,16 @@ class Fetching(unittest.TestCase):
             g.main()
             fetch.assert_called_once_with("https://example.org/logo.svg")
             files = {f.name: f.read_text() for f in Path(tmp).iterdir()}
-        self.assertEqual(set(files), {"humanfia-portfolio-light.svg", "humanfia-portfolio-dark.svg", "README.md"})
+        self.assertEqual(set(files), {"humanfia-portfolio-light.svg", "humanfia-portfolio-dark.svg",
+                                      "humanfia-poster-light.svg", "humanfia-poster-dark.svg", "README.md"})
         self.assertIn('<a href="https://humanfia.ai">', files["README.md"])
+        self.assertLess(files["README.md"].index("prefers-reduced-motion"), files["README.md"].index("portfolio"))
+        for theme in ("light", "dark"):
+            name = f"humanfia-poster-{theme}.svg"
+            self.assertIn(name, files["README.md"])
+            self.assertNotIn("<animate", files[name])
+            self.assertIn(g.HEADLINE[0], files[name])
+            self.assertIn(f"humanfia-portfolio-{theme}.svg", files["README.md"])
         for content in files.values():
             self.assertNotRegex(content, r"(?i)99%|benchmark|hidden project|example.org|achievements|<script|>NEW<")
 

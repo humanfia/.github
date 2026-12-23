@@ -438,11 +438,19 @@ def storyboard(dot: tuple[float, float, float]) -> str:
     )
 
 
-def film(theme: str, logo: Logo) -> str:
+def film(theme: str, logo: Logo, *, still: bool = False) -> str:
     palette = THEMES[theme]
     colours = "".join(f".{key}{{fill:{colour}}}" for key, colour in palette.items())
     art, dot = poster(logo)
     title = text(48, 225, HEADLINE[0], 65) + text(48, 298, HEADLINE[1], 65)
+    cover = ('<use xlink:href="#orbit"/><use xlink:href="#art"/><use xlink:href="#headline"/>'
+             + circle(*dot, "green"))
+    motion_css = ""
+    body = cover
+    if not still:
+        motion_css = ('.poster{display:none}@media (prefers-reduced-motion:reduce)'
+                      '{.poster{display:inline}.motion{display:none}}')
+        body = f'<g class="poster">{cover}</g>\n<g class="motion">{storyboard(dot)}</g>'
     return (
         f'<svg xmlns="{SVG_NS}" xmlns:xlink="{XLINK_NS}" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
         f'role="img" aria-labelledby="title"><title id="title">{esc(ALT)}</title>\n'
@@ -450,8 +458,7 @@ def film(theme: str, logo: Logo) -> str:
         f'.glyph,.rule,.cross{{fill:none;stroke:{palette["ink"]}}}'
         f'.side{{fill:{palette["alt"]};stroke:{palette["ink"]};stroke-width:2}}'
         '.glyph{stroke-width:13}.rule{stroke-width:1.5;opacity:.6}.cross{stroke-width:3}'
-        '.poster{display:none}@media (prefers-reduced-motion:reduce){.poster{display:inline}.motion{display:none}}'
-        '</style>\n'
+        f'{motion_css}</style>\n'
         '<defs><pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse">'
         '<circle cx="5" cy="5" r="1.35" class="ink" opacity=".45"/></pattern>'
         f'<g id="art">{art}</g><g id="headline">{title}</g><g id="orbit">'
@@ -459,13 +466,14 @@ def film(theme: str, logo: Logo) -> str:
         '<circle cx="844" cy="240" r="203" fill="none" class="rule"/>'
         '<path d="M634 37h22m-11-11v22M1022 451h22m-11-11v22" class="cross"/>'
         '</g></defs>\n<rect width="100%" height="100%" class="paper"/>'
-        '<g class="poster"><use xlink:href="#orbit"/><use xlink:href="#art"/><use xlink:href="#headline"/>'
-        f'{circle(*dot, "green")}</g>\n<g class="motion">{storyboard(dot)}</g>\n{brand()}</svg>\n'
+        f'{body}\n{brand()}</svg>\n'
     )
 
 
 README = """<a href="{site}">
   <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="./humanfia-poster-dark.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="./humanfia-poster-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="./humanfia-portfolio-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./humanfia-portfolio-light.svg">
     <img src="./humanfia-portfolio-light.svg" width="100%" alt="{alt}" />
@@ -484,6 +492,7 @@ def main() -> None:
         sys.exit("gen_portfolio: missing mark or dot; leaving the profile as it is")
     themes = [os.environ["THEME"]] if os.environ.get("THEME") else THEMES
     outputs = {f"humanfia-portfolio-{theme}.svg": film(theme, logo) for theme in themes}
+    outputs.update({f"humanfia-poster-{theme}.svg": film(theme, logo, still=True) for theme in themes})
     outputs["README.md"] = README.format(site=SITE, alt=esc(ALT))
     for name, content in outputs.items():
         (PROFILE / name).write_text(content, encoding="utf-8")
